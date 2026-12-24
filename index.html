@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Shop Profit Tracker</title>
+<meta name="claude:search" content="A sales and profit dashboard for a student shop selling accessories and perfume. Enter products, prices, quantities and expenses to see net profit, revenue, margins, a cost breakdown and profit by product.">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f5f8;--card:#fff;--ink:#17182b;--mute:#666a80;--line:#e3e5ee;--soft:#f7f8fb;--acc:#3f3a8c;--bad:#c0322b;--good:#14805e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1019;--card:#191a28;--ink:#eeeef8;--mute:#a4a7be;--line:#2c2e42;--soft:#212335;--acc:#a9a3ff;--bad:#ff8a80;--good:#5fd3a8}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1019;--card:#191a28;--ink:#eeeef8;--mute:#a4a7be;--line:#2c2e42;--soft:#212335;--acc:#a9a3ff;--bad:#ff8a80;--good:#5fd3a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1080px;margin:auto;padding:24px 16px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px}
+#name{flex:1 1 260px;font:2rem Marcellus,Georgia,serif;background:none;border:0;border-bottom:1px dashed transparent;padding:0;border-radius:0}
+#name:hover{border-bottom-color:var(--mute)}
+button,select,input{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card)}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--acc)}
+input{width:100%;background:var(--soft)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:24px;padding:32px;border-radius:24px;background:radial-gradient(circle at 85% 20%,#55499f,#1d1b45 65%);color:#fff}
+.hero small{font-size:1rem;color:#cfccef}
+#net{display:block;font-size:clamp(2.4rem,7vw,4rem);font-weight:800;line-height:1.15}
+#net.neg{color:#ff9d94}
+#note{color:#e8c77a;font-weight:600;max-width:420px}
+.ring{width:170px;height:170px;border-radius:50%;display:grid;place-content:center;text-align:center}
+.ring div{width:128px;height:128px;border-radius:50%;background:#1d1b45;display:grid;place-content:center}
+.ring b{font-size:1.7rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.stats div,section{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.stats div{padding:16px 18px;color:var(--mute)}.stats b{display:block;color:var(--ink);font-size:1.45rem}
+section{padding:22px;margin-bottom:16px}
+h2{font:1.35rem Marcellus,Georgia,serif;margin:0 0 14px}
+.row{display:grid;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.p{grid-template-columns:2fr 1fr 1fr 1fr 1.2fr auto}.e{grid-template-columns:1fr 130px auto}
+.row label{font-size:.78rem;color:var(--mute);min-width:0}
+.res b{display:block;font-size:1.05rem}.res span{font-size:.78rem;color:var(--mute)}
+.x{padding:9px 13px;color:var(--mute)}
+.add{width:100%;border-style:dashed;margin-top:8px;color:var(--acc)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
+.bar{margin-bottom:14px}.bar p{display:flex;justify-content:space-between;margin:0 0 4px;font-weight:600}
+.bar i{display:block;height:8px;border-radius:8px;background:var(--acc)}
+.neg{color:var(--bad)}.bar.neg i{background:var(--bad)}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:#cfccef;font-size:.85rem}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+@media(max-width:700px){.p{grid-template-columns:1fr 1fr}.p label:first-child{grid-column:1/-1}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<input id="name" aria-label="Shop name" title="Click to rename your shop">
+<select id="cur" aria-label="Currency"><option>EGP</option><option>USD</option><option>SAR</option><option>AED</option></select>
+<button id="example">Load example</button><button id="clear">Start empty</button><button id="undo" hidden>Undo</button>
+</div>
+<div class="hero">
+<div><small>Net profit</small><span id="net"></span><div id="note"></div><div class="key" id="key"></div></div>
+<div class="ring" id="ring"><div><b id="margin"></b><small>margin</small></div></div>
+</div>
+<div class="stats" id="stats"></div>
+<section><h2>Products</h2><div id="products"></div><button class="add" id="addP">Add product</button></section>
+<div class="two">
+<section><h2>Other expenses</h2><div id="expenses"></div><button class="add" id="addE">Add expense</button></section>
+<section><h2>Profit by product</h2><div id="bars"></div></section>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const sample={products:[['Necklace',80,150,20],['Ring',40,90,30],['Bracelet',35,75,25],['Perfume',200,320,12]],expenses:[['Packaging',300],['Delivery',500],['Advertising',600]]};
+const copy=o=>JSON.parse(JSON.stringify(o));
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}return null};
+let data=store('shop')||copy(sample),backup=store('shop-backup');
+const n=x=>x.toLocaleString('en-US',{maximumFractionDigits:2});
+const money=x=>n(x)+' '+(data.cur||'EGP');
+const val=x=>Math.max(Number(x)||0,0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const labels={products:['Product','Cost per item','Selling price','Quantity sold'],expenses:['Expense','Amount']};
+function rows(){
+  $('name').value=data.name??'My Student Shop';$('cur').value=data.cur||'EGP';$('undo').hidden=!backup;
+  for(const k in labels){
+    $(k).innerHTML='';
+    data[k].forEach((r,i)=>{
+      const row=document.createElement('div');row.className='row '+(k==='products'?'p':'e');
+      r.forEach((v,j)=>{
+        const l=document.createElement('label'),inp=document.createElement('input');
+        l.textContent=labels[k][j];inp.type=j?'number':'text';if(j)inp.min=0;inp.value=v;
+        inp.oninput=()=>{r[j]=inp.value;update()};l.append(inp);row.append(l);
+      });
+      if(k==='products'){const d=document.createElement('div');d.className='res';row.append(d)}
+      const b=document.createElement('button');b.className='x';b.textContent='✕';b.setAttribute('aria-label','Remove');
+      b.onclick=()=>{keep();data[k].splice(i,1);rows();update()};row.append(b);$(k).append(row);
+    });
+  }
+}
+function update(save=true){
+  const items=data.products.map(([name,c,p,q])=>({name:name||'Unnamed',rev:val(p)*val(q),cost:val(c)*val(q),profit:(val(p)-val(c))*val(q),m:val(p)?(val(p)-val(c))/val(p)*100:0,q:val(q)}));
+  const sum=k=>items.reduce((a,x)=>a+x[k],0);
+  const rev=sum('rev'),cogs=sum('cost'),gross=rev-cogs,exp=data.expenses.reduce((a,e)=>a+val(e[1]),0),net=gross-exp,margin=rev?net/rev*100:0;
+  items.forEach((x,i)=>{$('products').children[i].querySelector('.res').innerHTML=`<span>Profit (${n(x.m)}% per item)</span><b class="${x.profit<0?'neg':''}">${money(x.profit)}</b>`});
+  $('net').textContent=money(net);$('net').className=net<0?'neg':'';
+  $('margin').textContent=rev?n(Math.round(margin))+'%':'0%';
+  const parts=[['Product costs',cogs,'#e8a04c'],['Other expenses',exp,'#e77a9f'],['Net profit',Math.max(net,0),'#4fd1a5']],total=parts.reduce((a,x)=>a+x[1],0)||1;
+  let at=0;$('ring').style.background=`conic-gradient(${parts.map(x=>`${x[2]} ${at}% ${at+=x[1]/total*100}%`).join()})`;
+  $('key').innerHTML=parts.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]}</span>`).join('');
+  $('stats').innerHTML=[['Revenue',money(rev)],['Product costs',money(cogs)],['Gross profit',money(gross)],['Other expenses',money(exp)],['Items sold',n(sum('q'))]].map(s=>`<div>${s[0]}<b>${s[1]}</b></div>`).join('');
+  const sorted=[...items].sort((a,b)=>b.profit-a.profit),max=Math.max(...items.map(x=>Math.abs(x.profit)),1),loss=items.find(x=>x.profit<0);
+  $('note').textContent=!rev?'Add your first sale to see your results.':loss?`${loss.name} sells below cost. Check its price.`:net<0?'Expenses are higher than your gross profit.':`Best earner: ${sorted[0].name}.`;
+  $('bars').innerHTML=sorted.map(x=>`<div class="bar${x.profit<0?' neg':''}"><p><span>${esc(x.name)}</span><span>${money(x.profit)}</span></p><i style="width:${Math.abs(x.profit)/max*100}%"></i></div>`).join('')||'No products yet.';
+  if(save)store('shop',data);
+}
+function keep(){backup=copy(data);store('shop-backup',backup)}
+function replace(d){keep();data={...copy(d),name:data.name,cur:data.cur};rows();update()}
+$('example').onclick=()=>replace(sample);
+$('clear').onclick=()=>replace({products:[['','','','']],expenses:[['','']]});
+$('undo').onclick=()=>{if(!backup)return;data=backup;backup=null;store('shop-backup',null);rows();update()};
+$('name').oninput=e=>{data.name=e.target.value;update()};
+$('cur').onchange=e=>{data.cur=e.target.value;update()};
+$('addP').onclick=()=>{data.products.push(['','','','']);rows();update()};
+$('addE').onclick=()=>{data.expenses.push(['','']);rows();update()};
+rows();update(false);
+</script>
+</body>
+</html>
